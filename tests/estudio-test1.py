@@ -39,6 +39,16 @@ async def main():
         st = await page.text_content('#st')
         print('1 interpretador pronto:', ok, '| status:', st)
         assert ok, 'FALHOU: Skulpt nao carregou'
+        # 1b - nome WL Estúdio Python, favicon da logo e zoom travado
+        assert await page.title() == 'WL Estúdio Python', 'FALHOU: titulo da aba nao e WL Estúdio Python'
+        assert (await page.text_content('h1')).strip() == 'WL Estúdio Python', 'FALHOU: h1 nao e WL Estúdio Python'
+        fav = await page.evaluate("() => { const l = document.querySelector('link[rel=icon]'); return l ? l.href.slice(0, 30) : null; }")
+        assert fav and fav.startswith('data:image/jpeg;base64,'), 'FALHOU: favicon nao e a logo'
+        assert await page.evaluate("() => !!document.querySelector('link[rel=apple-touch-icon]')"), 'FALHOU: apple-touch-icon ausente'
+        vp = await page.evaluate("() => document.querySelector('meta[name=viewport]').content")
+        assert 'user-scalable=no' in vp and 'maximum-scale=1' in vp, f'FALHOU: viewport permite zoom: {vp}'
+        assert 'WL Estúdio Python' in await page.input_value('#code'), 'FALHOU: exemplo de entrada sem WL Estúdio Python'
+        print('1b nome + favicon + sem zoom OK')
 
         # 2 - print simples
         await set_code(page, "print('ola')")

@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Estúdio Python</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <style>
 :root{--bg:#eef2ef;--panel:#fbfcfb;--ink:#1c2927;--mute:#61736f;--line:#cfd9d5;--acc:#0e7468;--acc-ink:#fff;--err:#c0390b;--errbg:#fde8df;--ok:#17724a;--out:#142321;--outink:#d7efe8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a19;--panel:#17252.3;--panel:#172523;--ink:#e0ece8;--mute:#8aa29c;--line:#2a3d3a;--acc:#35b9a5;--acc-ink:#06201c;--err:#ff8a5c;--errbg:#3a2018;--ok:#5fd39b;--out:#0b1312;--outink:#cdeee5}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a19;--panel:#172523;--ink:#e0ece8;--mute:#8aa29c;--line:#2a3d3a;--acc:#35b9a5;--acc-ink:#06201c;--err:#ff8a5c;--errbg:#3a2018;--ok:#5fd39b;--out:#0b1312;--outink:#cdeee5}}
 :root[data-theme="dark"]{--bg:#101a19;--panel:#172523;--ink:#e0ece8;--mute:#8aa29c;--line:#2a3d3a;--acc:#35b9a5;--acc-ink:#06201c;--err:#ff8a5c;--errbg:#3a2018;--ok:#5fd39b;--out:#0b1312;--outink:#cdeee5}
 :root{--c-kw:#b3367a;--c-bi:#0e6fa3;--c-st:#2f7d32;--c-cm:#7a8a86;--c-nu:#b8570b;--c-df:#7a45c7}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-kw:#ff7eb6;--c-bi:#6cc4ff;--c-st:#9be28f;--c-cm:#6f8782;--c-nu:#ffb36b;--c-df:#c9a2ff}}
@@ -23,6 +25,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 button.run{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 button.sec{background:transparent}
 .sp{flex:1}
+.topo{display:flex;gap:10px;align-items:center}
+.topo img{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
+.topo h1{font-size:18px;margin:0;line-height:1.2}
+.topo small{color:var(--mute)}
+.cloud{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--panel);white-space:nowrap}
 .ed{flex:1;min-height:150px;display:flex;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
 #gut{padding:10px 8px 10px 10px;text-align:right;color:var(--mute);font:400 13px/20px "JetBrains Mono",ui-monospace,monospace;overflow:hidden;user-select:none;background:var(--bg);min-width:42px;white-space:pre}
 #gut b{display:block;font-weight:600}
@@ -40,6 +47,12 @@ button.sec{background:transparent}
 #st.bad{background:var(--errbg);color:var(--err);border-color:var(--err)}
 #out{height:30%;min-height:110px;margin:0;background:var(--out);color:var(--outink);border-radius:10px;padding:10px;overflow:auto;font:400 13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap}
 #out .er{color:#ff9d78}
+#turtle-box{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px}
+#turtle-box[hidden]{display:none}
+.turtle-title{font-weight:700;margin-bottom:6px}
+#turtle-canvas{width:100%;height:260px;border-radius:8px;background:#fff;overflow:hidden}
+#turtle-canvas canvas{display:block}
+.hint{color:var(--mute);font-size:12px;text-align:center}
 #mod{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #mod[hidden]{display:none}
 #mod .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px}
@@ -48,6 +61,12 @@ button.sec{background:transparent}
 </style>
 </head>
 <body>
+<header class="topo">
+  <img id="logo" src="data:image/jpeg;base64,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" alt="Logo WL">
+  <div><h1>Estúdio Python</h1><small>Escreva, execute e salve seus códigos</small></div>
+  <span class="sp"></span>
+  <span id="cloud" class="cloud">☁️ Nuvem off</span>
+</header>
 <div class="bar">
   <input id="name" value="meu_codigo.py" aria-label="Nome do arquivo" spellcheck="false">
   <select id="files" aria-label="Códigos salvos"></select>
@@ -59,12 +78,34 @@ button.sec{background:transparent}
   <button id="del" class="sec">Excluir</button>
   <span class="sp"></span>
   <button id="chk">Compilar</button>
+  <button id="stop" class="sec">⏹ Parar</button>
   <button id="run" class="run">Executar</button>
+</div>
+<div class="bar">
+  <select id="ex" aria-label="Exemplos">
+    <option value="">Exemplos…</option>
+    <option>Olá mundo</option>
+    <option>Média de gols</option>
+    <option>Palíndromo</option>
+    <option>Maior da lista</option>
+    <option>Tabuada</option>
+    <option>Adivinhe o número</option>
+    <option>Tartaruga — quadrado</option>
+    <option>Tartaruga — estrela</option>
+  </select>
+  <select id="lib" aria-label="Biblioteca de módulos"><option value="">Biblioteca…</option></select>
+  <button id="turtle-toggle" class="sec">🐢 Gráficos</button>
+  <button id="share" class="sec">🔗 Compartilhar</button>
 </div>
 <div class="ed"><div id="gut"></div><div class="wrap"><pre id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor de código Python"></textarea></div></div>
 <div id="sug" aria-label="Sugestões"></div>
 <div id="st" role="status">Pronto.</div>
 <pre id="out" aria-live="polite"></pre>
+<div id="turtle-box" hidden>
+  <div class="turtle-title">🐢 Gráficos (turtle)</div>
+  <div id="turtle-canvas"></div>
+</div>
+<div class="hint">Ctrl+Enter executa • Ctrl+S salva • Tab aceita sugestão</div>
 <div id="mod" hidden><div class="box"><label id="mq" for="minp"></label><input id="minp" autocomplete="off" spellcheck="false"><button id="mok" class="run">Enviar</button></div></div>
 
 <script>
@@ -80,16 +121,66 @@ const hl=$('hl'),code=$('code'),gut=$('gut'),st=$('st'),out=$('out'),sug=$('sug'
 const START='# Bem-vindo ao Estúdio Python\ndef saudacao(nome):\n    return "Olá, " + nome + "!"\n\nfor i in range(3):\n    print(i, saudacao("mundo"))\n';
 const KW='False None True and as assert break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' ');
 const BI='print input len range int float str list dict set tuple bool sum min max abs round sorted reversed enumerate zip map filter open type isinstance any all'.split(' ');
-const MOD=['math','random','time','string','json','re','collections'];
+const MOD=['math','random','time','datetime','string','json','re','collections','itertools','functools','turtle','fractions','decimal','calendar','csv','base64','hashlib','uuid','pprint','textwrap','copy','heapq','bisect','keyword','io','traceback'];
+const MODINFO={math:'matemática: sqrt, pi, sin, cos',random:'sorteios: randint, choice, shuffle',time:'tempo: sleep, time',datetime:'datas e horas',string:'letras e constantes de texto',json:'ler e escrever JSON',re:'expressões regulares',collections:'Counter, deque, defaultdict',itertools:'combinações e repetições',functools:'ferramentas para funções',turtle:'desenho gráfico com a tartaruga',fractions:'frações exatas',decimal:'decimais com precisão',calendar:'calendários e meses',csv:'ler e escrever CSV',base64:'codificar em base64',hashlib:'hashes: md5, sha256',uuid:'identificadores únicos',pprint:'imprimir estruturas bonitas',textwrap:'quebrar textos em linhas',copy:'copiar listas e dicionários',heapq:'filas de prioridade',bisect:'busca em listas ordenadas',keyword:'palavras reservadas do Python',io:'fluxos de texto e bytes',traceback:'detalhes de erros'};
 const MET=['append','extend','insert','remove','pop','sort','reverse','keys','values','items','get','join','split','strip','replace','upper','lower','format','startswith','endswith','find','count','index'];
 const SN={
- 'for':'for i in range(\u0001):\n    ','while':'while \u0001:\n    ','if':'if \u0001:\n    ','def':'def \u0001():\n    ','class':'class \u0001:\n    def __init__(self):\n        ','try':'try:\n    \u0001\nexcept Exception as e:\n    print(e)\n','print':'print(\u0001)','import':'import \u0001','with':'with open("arquivo.txt") as f:\n    \u0001'
+ 'for':'for i in range(\u0001):\n    ','while':'while \u0001:\n    ','if':'if \u0001:\n    ','def':'def \u0001():\n    ','class':'class \u0001:\n    def __init__(self):\n        ','try':'try:\n    \u0001\nexcept Exception as e:\n    print(e)\n','print':'print(\u0001)','import':'import \u0001','with':'with open("arquivo.txt") as f:\n    \u0001',
+ 'for lista':'for item in \u0001:\n    print(item)','if/else':'if \u0001:\n    \nelse:\n    ','f-string':'print(f"Resultado: {\u0001}")','listcomp':'nova = [x * 2 for x in \u0001]','input int':'n = int(input("Digite um número: "))','turtle':'import turtle\nt = turtle.Turtle()\nfor _ in range(4):\n    t.forward(100)\n    t.left(90)'
 };
-// armazenamento seguro
+const EXAMPLES={
+ 'Olá mundo':START,
+ 'Média de gols':'g1 = float(input("Gols do jogo 1: "))\ng2 = float(input("Gols do jogo 2: "))\ng3 = float(input("Gols do jogo 3: "))\nmedia = (g1 + g2 + g3) / 3\nprint("Média de gols:", media)\n',
+ 'Palíndromo':'palavra = input("Digite uma palavra: ")\nif palavra == palavra[::-1]:\n    print(palavra, "é um palíndromo!")\nelse:\n    print(palavra, "não é um palíndromo.")\n',
+ 'Maior da lista':'lista = []\nfor i in range(5):\n    n = int(input(f"Digite o {i+1}º número: "))\n    lista.append(n)\n\nmaior = lista[0]\nfor n in lista:\n    if n > maior:\n        maior = n\nprint("O maior número da lista é:", maior)\n',
+ 'Tabuada':'n = int(input("Qual tabuada? "))\nfor i in range(1, 11):\n    print(f"{n} x {i} = {n * i}")\n',
+ 'Adivinhe o número':'import random\nsegredo = random.randint(1, 20)\nprint("Adivinhe o número de 1 a 20!")\nwhile True:\n    chute = int(input("Seu chute: "))\n    if chute == segredo:\n        print("Acertou!")\n        break\n    elif chute < segredo:\n        print("É maior...")\n    else:\n        print("É menor...")\n',
+ 'Tartaruga — quadrado':'import turtle\nt = turtle.Turtle()\nt.color("green")\nfor _ in range(4):\n    t.forward(100)\n    t.left(90)\n',
+ 'Tartaruga — estrela':'import turtle\nt = turtle.Turtle()\nt.color("red")\nfor _ in range(5):\n    t.forward(120)\n    t.right(144)\n'
+};
+// armazenamento seguro (local + nuvem)
 let mem={},cur='meu_codigo.py';
 const load=()=>{try{return JSON.parse(localStorage.getItem('pyide')||'{}')}catch(e){return mem}};
 const store=o=>{mem=o;try{localStorage.setItem('pyide',JSON.stringify(o));return true}catch(e){return false}};
+const META_KEY='pyide-meta';
+const loadMeta=()=>{try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){return{}}};
+const storeMeta=o=>{try{localStorage.setItem(META_KEY,JSON.stringify(o))}catch(e){}};
 function refreshFiles(){const f=load();files.innerHTML='<option value="">Códigos salvos…</option>'+Object.keys(f).map(k=>`<option>${k.replace(/</g,'&lt;')}</option>`).join('')}
+// Firebase (mesmo projeto golagolwl dos outros jogos): sincroniza os arquivos
+// salvos em /estudio/arquivos. Sem ele, tudo continua só no localStorage.
+const FIREBASE_CONFIG = { apiKey: "<redacted>", authDomain: "golagolwl.firebaseapp.com", databaseURL: "https://golagolwl-default-rtdb.firebaseio.com", projectId: "golagolwl", storageBucket: "golagolwl.firebasestorage.app", messagingSenderId: "451164616996", appId: "1:451164616996:web:8c1b6bd3edfbe03f885bb1" };
+let FB={db:null,connected:false,ready:false,synced:false};
+function cloudPill(on){const c=$('cloud');if(c)c.textContent=on?'☁️ Nuvem on':'☁️ Nuvem off'}
+const fbKey=n=>btoa(unescape(encodeURIComponent(n))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const fbDecode=k=>{try{let s=k.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}catch(e){return k}};
+function cloudSave(n,codeText,ts){if(!FB.db)return;try{FB.db.ref('estudio/arquivos/'+fbKey(n)).set({name:n,code:codeText,updatedAt:ts}).catch(()=>{})}catch(e){}}
+function cloudDelete(n){if(!FB.db)return;try{FB.db.ref('estudio/arquivos/'+fbKey(n)).set(null).catch(()=>{})}catch(e){}}
+function initFirebase(){
+ try{
+  if(typeof firebase==='undefined'||!firebase.initializeApp)throw new Error('SDK do Firebase não carregou');
+  if(!firebase.apps||firebase.apps.length===0)firebase.initializeApp(FIREBASE_CONFIG);
+  FB.db=firebase.database();FB.ready=true;
+  FB.db.ref('.info/connected').on('value',snap=>{FB.connected=snap.val()===true;cloudPill(FB.connected&&FB.synced)});
+  // carrega a nuvem e mescla com o local (união por nome; em conflito vence o updatedAt maior)
+  FB.db.ref('estudio/arquivos').once('value').then(snap=>{
+   const cloud=snap.val()||{};
+   const local=load();const meta=loadMeta();
+   let changedLocal=false;const toCloud={};
+   Object.keys(cloud).forEach(k=>{
+    const rec=cloud[k];if(!rec||typeof rec.code!=='string')return;
+    const name=rec.name||fbDecode(k);
+    const lu=meta[name]||0,cu=rec.updatedAt||0;
+    if(local[name]===undefined){local[name]=rec.code;meta[name]=cu;changedLocal=true}
+    else if(cu>lu){local[name]=rec.code;meta[name]=cu;changedLocal=true}
+    else if(lu>cu){toCloud[name]={code:local[name],updatedAt:lu}}
+   });
+   Object.keys(local).forEach(name=>{if(cloud[fbKey(name)]===undefined)toCloud[name]={code:local[name],updatedAt:meta[name]||0}});
+   if(changedLocal){store(local);storeMeta(meta);refreshFiles()}
+   Object.keys(toCloud).forEach(name=>{try{FB.db.ref('estudio/arquivos/'+fbKey(name)).set({name:name,code:toCloud[name].code,updatedAt:toCloud[name].updatedAt}).catch(()=>{})}catch(e){}});
+   FB.synced=true;cloudPill(FB.connected&&FB.synced);
+  }).catch(()=>{FB.synced=false;cloudPill(false)});
+ }catch(e){FB.ready=false;cloudPill(false)}
+}
 // gutter e erros
 let errLine=0;
 function gutter(){const n=code.value.split('\n').length;let h='';for(let i=1;i<=n;i++)h+=`<b${i===errLine?' class="e"':''}>${i}</b>`;gut.innerHTML=h;paint();sync()}
@@ -109,10 +200,14 @@ function info(e){let line=0,msg='',tp=(e&&e.tp$name)||'Erro';
  if(tp==='ParseError')tp='SyntaxError';
  const dic={'bad input':'código inválido (verifique dois-pontos, parênteses, aspas e indentação)','Unexpected indent':'indentação inesperada'};
  return{line,msg:dic[msg]||msg,tp}}
-function askInput(p){p=p==null?'':String(p);return new Promise(res=>{const m=$('mod'),i=$('minp');$('mq').textContent=p||'O programa pediu um valor:';i.value='';m.hidden=false;setTimeout(()=>i.focus(),50);
- const done=()=>{const v=i.value;m.hidden=true;$('mok').onclick=null;i.onkeydown=null;out.textContent+=p+v+'\n';Sk.execStart=Date.now();res(v)};
+let stopRequested=false,running=false,inputResolve=null;
+function askInput(p){p=p==null?'':String(p);return new Promise(res=>{inputResolve=res;const m=$('mod'),i=$('minp');$('mq').textContent=p||'O programa pediu um valor:';i.value='';m.hidden=false;setTimeout(()=>i.focus(),50);
+ const done=()=>{const v=i.value;inputResolve=null;m.hidden=true;$('mok').onclick=null;i.onkeydown=null;out.textContent+=p+v+'\n';out.scrollTop=out.scrollHeight;if(!stopRequested)Sk.execStart=Date.now();res(v)};
  $('mok').onclick=done;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done()}}})}
-function sk(){Sk.configure({__future__:Sk.python3,output:t=>{out.textContent+=t},read:x=>{const b=x.split('/').pop();if(/\.py$/.test(b)){const f=Object.assign({},load());f[nameEl.value.trim()]=code.value;if(f[b]!==undefined)return f[b]}
+function cancelInput(){if(inputResolve){const r=inputResolve;inputResolve=null;const m=$('mod');m.hidden=true;$('mok').onclick=null;$('minp').onkeydown=null;r('')}}
+function sk(){
+ if(window.Sk){if(!Sk.TurtleGraphics)Sk.TurtleGraphics={};Sk.TurtleGraphics.target='turtle-canvas'}
+ Sk.configure({__future__:Sk.python3,yieldLimit:100,output:t=>{out.textContent+=t;out.scrollTop=out.scrollHeight},read:x=>{const b=x.split('/').pop();if(/\.py$/.test(b)){const f=Object.assign({},load());f[nameEl.value.trim()]=code.value;if(f[b]!==undefined)return f[b]}
  if(!Sk.builtinFiles||!Sk.builtinFiles.files[x])throw"Arquivo não encontrado: "+x;return Sk.builtinFiles.files[x]},inputfun:askInput,execLimit:10000})}
 function check(){if(!window.Sk){return{line:0,msg:'O interpretador não carregou. Verifique a conexão.',tp:'Aviso'}}
  try{sk();const p=Sk.parse('<stdin>',code.value);Sk.astFromParse(p.cst,'<stdin>',p.flags);return null}catch(e){return info(e)}}
@@ -120,15 +215,56 @@ function showCheck(final){const r=check();errLine=r?r.line:0;gutter();
  if(r){st.className='bad';st.textContent=`${r.tp}${r.line?' na linha '+r.line:''}: ${r.msg}`}
  else{st.className='';st.textContent=final?'Compilado sem erros de sintaxe.':'Sem erros de sintaxe.'}
  return r}
-let tm;code.addEventListener('input',()=>{gutter();clearTimeout(tm);tm=setTimeout(()=>showCheck(false),500);suggest()});
+let tm;code.addEventListener('input',()=>{gutter();clearTimeout(tm);tm=setTimeout(()=>showCheck(false),500);suggest();syncTurtle()});
+// tartaruga (gráficos): o Skulpt cria os canvas dentro do alvo
+let turtlePinned=false;
+function syncTurtle(){const box=$('turtle-box');if(box)box.hidden=!(/\bturtle\b/.test(code.value)||turtlePinned)}
+function clearTurtle(){try{if(window.Sk&&Sk.TurtleGraphics&&typeof Sk.TurtleGraphics.reset==='function')Sk.TurtleGraphics.reset()}catch(e){}}
+$('turtle-toggle').onclick=()=>{turtlePinned=!turtlePinned;syncTurtle()};
+// compartilhar por link (código no hash, sem tocar nos arquivos salvos)
+const b64url=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64urlDec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
+function shareLink(){
+ const url=location.origin+location.pathname+'#c='+b64url(code.value)+'&n='+b64url(nameEl.value.trim()||'codigo.py');
+ window.__lastShareUrl=url;
+ const done=()=>{st.className='';st.textContent='Link copiado! Cole onde quiser.'};
+ const fallback=()=>{try{const ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(e){prompt('Copie o link:',url)}};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done).catch(fallback);
+ else fallback();
+}
+function loadFromHash(){
+ try{
+  const h=location.hash.slice(1);if(!h)return false;
+  const p=new URLSearchParams(h);
+  const c=p.get('c');if(!c)return false;
+  code.value=b64urlDec(c);
+  const n=p.get('n');if(n)nameEl.value=b64urlDec(n);
+  return true;
+ }catch(e){return false}
+}
+$('share').onclick=shareLink;
 // executar
 $('chk').onclick=()=>showCheck(true);
-$('run').onclick=()=>{out.textContent='';if(showCheck(false))return;
- sk();const t0=performance.now();
- Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code.value,true)).then(()=>{
-  st.className='';st.textContent=`Executado em ${Math.round(performance.now()-t0)} ms.`},e=>{
-  const r=info(e);errLine=r.line;gutter();st.className='bad';st.textContent=`${r.tp}${r.line?' na linha '+r.line:''}: ${r.msg}`;
-  out.insertAdjacentHTML('beforeend',`<span class="er">${(r.tp+': '+r.msg).replace(/</g,'&lt;')}</span>`)})};
+$('stop').onclick=()=>{if(!running){st.className='';st.textContent='Nada em execução.';return}
+ stopRequested=true;cancelInput();
+ try{if(window.Sk)Sk.execStart=0}catch(e){}
+ st.className='';st.textContent='Interrompendo…';};
+$('run').onclick=()=>{
+ out.textContent='';st.className='';st.textContent='Executando…';
+ syncTurtle();clearTurtle();stopRequested=false;running=true;
+ try{
+  if(!window.Sk)throw new Error('O interpretador ainda está carregando ou não carregou. Aguarde alguns segundos e tente de novo.');
+  if(showCheck(false)){running=false;return}
+  sk();Sk.execStart=Date.now();const t0=performance.now();
+  Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code.value,true)).then(()=>{
+   running=false;
+   st.className='';st.textContent=`Executado em ${Math.round(performance.now()-t0)} ms.`;
+   if(!out.textContent)out.textContent='(O código rodou, mas não imprimiu nada. Use print() para ver resultados.)';
+  },e=>{
+   running=false;
+   if(stopRequested){stopRequested=false;st.className='';st.textContent='Execução interrompida.';return}
+   fail(e)})
+ }catch(e){running=false;if(stopRequested){stopRequested=false;st.className='';st.textContent='Execução interrompida.'}else fail(e)}};
 // sugestões
 function words(){const s=new Set(code.value.match(/[A-Za-z_]\w{2,}/g)||[]);return[...s]}
 function suggest(){const pre=code.value.slice(0,code.selectionStart);const m=pre.match(/[A-Za-z_]\w*$/);sug.innerHTML='';
@@ -152,31 +288,34 @@ code.addEventListener('keydown',e=>{
  else if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save()}
  else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('run').click()}});
 // arquivos
-function save(){let n=nameEl.value.trim()||'sem_nome.py';if(!/\.py$/.test(n))n+='.py';nameEl.value=n;const f=load();f[n]=code.value;const ok=store(f);cur=n;refreshFiles();files.value=n;
+function save(){let n=nameEl.value.trim()||'sem_nome.py';if(!/\.py$/.test(n))n+='.py';nameEl.value=n;const f=load();f[n]=code.value;const ok=store(f);
+ const meta=loadMeta();meta[n]=Date.now();storeMeta(meta);
+ cur=n;refreshFiles();files.value=n;cloudSave(n,code.value,meta[n]);
  st.className=ok?'':'bad';st.textContent=ok?`Salvo como ${n}.`:'Não foi possível salvar neste navegador. Use Baixar .py.'}
 $('save').onclick=save;
 $('dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code.value],{type:'text/x-python'}));a.download=nameEl.value||'codigo.py';a.click()}catch(e){}st.className='';st.textContent='Se o download não iniciou, use Salvar para guardar no navegador.'};
-$('new').onclick=()=>{code.value='';nameEl.value='novo.py';out.textContent='';errLine=0;gutter();suggest();st.className='';st.textContent='Novo arquivo.';code.focus()};
-$('del').onclick=()=>{const f=load(),n=files.value;if(!n||!f[n]){st.className='bad';st.textContent='Escolha um código salvo para excluir.';return}delete f[n];store(f);refreshFiles();st.className='';st.textContent=`${n} excluído.`};
-files.onchange=()=>{const f=load(),n=files.value;if(n&&f[n]!==undefined){code.value=f[n];nameEl.value=n;gutter();showCheck(false)}};
+$('new').onclick=()=>{code.value='';nameEl.value='novo.py';out.textContent='';errLine=0;gutter();suggest();syncTurtle();st.className='';st.textContent='Novo arquivo.';code.focus()};
+$('del').onclick=()=>{const f=load(),n=files.value;if(!n||!f[n]){st.className='bad';st.textContent='Escolha um código salvo para excluir.';return}delete f[n];store(f);const meta=loadMeta();delete meta[n];storeMeta(meta);cloudDelete(n);refreshFiles();st.className='';st.textContent=`${n} excluído.`};
+files.onchange=()=>{const f=load(),n=files.value;if(n&&f[n]!==undefined){code.value=f[n];nameEl.value=n;gutter();showCheck(false);syncTurtle()}};
+// exemplos e biblioteca
+$('ex').onchange=()=>{const v=$('ex').value;$('ex').value='';if(!v||EXAMPLES[v]===undefined)return;code.value=EXAMPLES[v];nameEl.value=v.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')+'.py';gutter();suggest();showCheck(false);syncTurtle();st.className='';st.textContent=`Exemplo "${v}" carregado.`};
+(function(){const l=$('lib');MOD.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m+' — '+MODINFO[m];l.appendChild(o)})})();
+function insertText(t){const a=code.selectionStart;code.setRangeText(t,a,code.selectionEnd,'end');code.setSelectionRange(a+t.length,a+t.length);code.focus();gutter();suggest();showCheck(false);syncTurtle()}
+$('lib').onchange=()=>{const m=$('lib').value;$('lib').value='';if(!m)return;
+ if(m==='turtle')insertText(SN['turtle']+'\n');
+ else insertText('import '+m+'\n');
+ st.className='';st.textContent=m==='turtle'?'Exemplo de turtle inserido.':'import '+m+' inserido.'};
 function fail(e){let r;try{r=info(e)}catch(x){r={line:0,tp:'Erro',msg:String(e)}}
  errLine=r.line;gutter();st.className='bad';st.textContent=`${r.tp}${r.line?' na linha '+r.line:''}: ${r.msg}`;
- out.insertAdjacentHTML('beforeend','<span class="er">'+esc(r.tp+': '+r.msg)+'</span>');out.scrollIntoView({block:'nearest'})}
-window.addEventListener('error',ev=>{out.insertAdjacentHTML('beforeend','<span class="er">'+esc('Erro: '+ev.message)+'</span>')});
-$('run').onclick=()=>{
- out.textContent='';st.className='';st.textContent='Executando…';
- try{
-  if(!window.Sk)throw new Error('O interpretador ainda está carregando ou não carregou. Aguarde alguns segundos e tente de novo.');
-  if(showCheck(false))return;
-  sk();Sk.execStart=Date.now();const t0=performance.now();
-  Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code.value,true)).then(()=>{
-   st.className='';st.textContent=`Executado em ${Math.round(performance.now()-t0)} ms.`;
-   if(!out.textContent)out.textContent='(O código rodou, mas não imprimiu nada. Use print() para ver resultados.)';
-  },fail)
- }catch(e){fail(e)}};
+ out.insertAdjacentHTML('beforeend','<span class="er">'+esc(r.tp+': '+r.msg)+'</span>');out.scrollTop=out.scrollHeight;out.scrollIntoView({block:'nearest'})}
+window.addEventListener('error',ev=>{out.insertAdjacentHTML('beforeend','<span class="er">'+esc('Erro: '+ev.message)+'</span>');out.scrollTop=out.scrollHeight});
 // início
-refreshFiles();code.value=START;gutter();suggest();showCheck(false);
+refreshFiles();
+const fromShare=loadFromHash();
+if(!fromShare)code.value=START;
+gutter();suggest();showCheck(false);syncTurtle();
 st.className='';st.textContent='Carregando o interpretador Python…';
+initFirebase();
 window.skReady.then(ok=>{
  if(!ok){st.className='bad';st.textContent='Não foi possível carregar o interpretador Python. Conecte-se à internet e recarregue a página. Falhou em: '+(window.skFail||[]).map(u=>{try{return new URL(u).host}catch(x){return u}}).join(', ');return}
  showCheck(false);

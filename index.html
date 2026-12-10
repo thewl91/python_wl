@@ -93,6 +93,10 @@ button.sec{background:transparent}
     <option>Adivinhe o número</option>
     <option>Tartaruga — quadrado</option>
     <option>Tartaruga — estrela</option>
+    <option>Quadrado andando</option>
+    <option>Bola quicando</option>
+    <option>Espiral animada</option>
+    <option>Animação com biblioteca</option>
   </select>
   <select id="lib" aria-label="Biblioteca de módulos"><option value="">Biblioteca…</option></select>
   <button id="turtle-toggle" class="sec">🐢 Gráficos</button>
@@ -122,8 +126,8 @@ const hl=$('hl'),code=$('code'),gut=$('gut'),st=$('st'),out=$('out'),sug=$('sug'
 const START='# Bem-vindo ao Estúdio Python\ndef saudacao(nome):\n    return "Olá, " + nome + "!"\n\nfor i in range(3):\n    print(i, saudacao("mundo"))\n';
 const KW='False None True and as assert break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' ');
 const BI='print input len range int float str list dict set tuple bool sum min max abs round sorted reversed enumerate zip map filter open type isinstance any all'.split(' ');
-const MOD=['math','random','time','datetime','string','json','re','collections','itertools','functools','turtle','fractions','decimal','calendar','csv','base64','hashlib','uuid','pprint','textwrap','copy','heapq','bisect','keyword','io','traceback'];
-const MODINFO={math:'matemática: sqrt, pi, sin, cos',random:'sorteios: randint, choice, shuffle',time:'tempo: sleep, time',datetime:'datas e horas',string:'letras e constantes de texto',json:'ler e escrever JSON',re:'expressões regulares',collections:'Counter, deque, defaultdict',itertools:'combinações e repetições',functools:'ferramentas para funções',turtle:'desenho gráfico com a tartaruga',fractions:'frações exatas',decimal:'decimais com precisão',calendar:'calendários e meses',csv:'ler e escrever CSV',base64:'codificar em base64',hashlib:'hashes: md5, sha256',uuid:'identificadores únicos',pprint:'imprimir estruturas bonitas',textwrap:'quebrar textos em linhas',copy:'copiar listas e dicionários',heapq:'filas de prioridade',bisect:'busca em listas ordenadas',keyword:'palavras reservadas do Python',io:'fluxos de texto e bytes',traceback:'detalhes de erros'};
+const MOD=['math','random','time','datetime','string','json','re','collections','itertools','functools','turtle','animacao','fractions','decimal','calendar','csv','base64','hashlib','uuid','pprint','textwrap','copy','heapq','bisect','keyword','io','traceback'];
+const MODINFO={math:'matemática: sqrt, pi, sin, cos',random:'sorteios: randint, choice, shuffle',time:'tempo: sleep, time',datetime:'datas e horas',string:'letras e constantes de texto',json:'ler e escrever JSON',re:'expressões regulares',collections:'Counter, deque, defaultdict',itertools:'combinações e repetições',functools:'ferramentas para funções',turtle:'desenho gráfico com a tartaruga',animacao:'anime objetos: Quadrado, Bola, Triângulo',fractions:'frações exatas',decimal:'decimais com precisão',calendar:'calendários e meses',csv:'ler e escrever CSV',base64:'codificar em base64',hashlib:'hashes: md5, sha256',uuid:'identificadores únicos',pprint:'imprimir estruturas bonitas',textwrap:'quebrar textos em linhas',copy:'copiar listas e dicionários',heapq:'filas de prioridade',bisect:'busca em listas ordenadas',keyword:'palavras reservadas do Python',io:'fluxos de texto e bytes',traceback:'detalhes de erros'};
 const MET=['append','extend','insert','remove','pop','sort','reverse','keys','values','items','get','join','split','strip','replace','upper','lower','format','startswith','endswith','find','count','index'];
 const SN={
  'for':'for i in range(\u0001):\n    ','while':'while \u0001:\n    ','if':'if \u0001:\n    ','def':'def \u0001():\n    ','class':'class \u0001:\n    def __init__(self):\n        ','try':'try:\n    \u0001\nexcept Exception as e:\n    print(e)\n','print':'print(\u0001)','import':'import \u0001','with':'with open("arquivo.txt") as f:\n    \u0001',
@@ -137,7 +141,63 @@ const EXAMPLES={
  'Tabuada':'n = int(input("Qual tabuada? "))\nfor i in range(1, 11):\n    print(f"{n} x {i} = {n * i}")\n',
  'Adivinhe o número':'import random\nsegredo = random.randint(1, 20)\nprint("Adivinhe o número de 1 a 20!")\nwhile True:\n    chute = int(input("Seu chute: "))\n    if chute == segredo:\n        print("Acertou!")\n        break\n    elif chute < segredo:\n        print("É maior...")\n    else:\n        print("É menor...")\n',
  'Tartaruga — quadrado':'import turtle\nt = turtle.Turtle()\nt.color("green")\nfor _ in range(4):\n    t.forward(100)\n    t.left(90)\n',
- 'Tartaruga — estrela':'import turtle\nt = turtle.Turtle()\nt.color("red")\nfor _ in range(5):\n    t.forward(120)\n    t.right(144)\n'
+ 'Tartaruga — estrela':'import turtle\nt = turtle.Turtle()\nt.color("red")\nfor _ in range(5):\n    t.forward(120)\n    t.right(144)\n',
+ 'Quadrado andando':'import turtle\nimport time\n\nt = turtle.Turtle()\nt.shape("square")\nt.color("orange")\nt.penup()\nt.goto(-150, 0)\nfor passo in range(30):\n    t.forward(10)\n    time.sleep(0.06)\nprint("O quadrado chegou do outro lado!")\n',
+ 'Bola quicando':'import turtle\nimport time\nimport math\n\nt = turtle.Turtle()\nt.shape("circle")\nt.color("green")\nt.penup()\nfor i in range(40):\n    x = -160 + i * 8\n    y = -60 + abs(math.sin(i * 0.5)) * 120\n    t.goto(x, y)\n    time.sleep(0.05)\nprint("A bola quicou até o outro lado!")\n',
+ 'Espiral animada':'import turtle\nimport time\n\nt = turtle.Turtle()\nt.color("orange")\nfor i in range(40):\n    t.forward(i * 3)\n    t.right(91)\n    time.sleep(0.03)\nprint("Espiral pronta!")\n',
+ 'Animação com biblioteca':'import animacao\n\nq = animacao.Quadrado(cor="orange")\nq.andar(ate=150, passo=10, pausa=0.06)\nb = animacao.Bola(cor="green", x=-150, y=60)\nb.andar(ate=100, passo=8, pausa=0.05)\nprint("Chegaram!")\n'
+};
+// Biblioteca própria do estúdio: módulos .py embutidos que o `import` encontra.
+// `import animacao` funciona porque o read() do Skulpt devolve este código.
+const BIBLIOTECA={
+ 'animacao.py':`# animacao — anime objetos na tela (usa a tartaruga por baixo)
+# Exemplo:
+#   import animacao
+#   q = animacao.Quadrado(cor="orange")
+#   q.andar(ate=150)
+import turtle
+import time
+
+class Objeto:
+    def __init__(self, forma="square", cor="orange", x=-150, y=0):
+        self.t = turtle.Turtle()
+        self.t.shape(forma)
+        self.t.color(cor)
+        self.t.penup()
+        self.t.goto(x, y)
+    def mover(self, dx=10, dy=0):
+        x, y = self.t.position()
+        self.t.goto(x + dx, y + dy)
+    def ir_para(self, x, y):
+        self.t.goto(x, y)
+    def cor(self, cor):
+        self.t.color(cor)
+    def esconder(self):
+        self.t.hideturtle()
+    def mostrar(self):
+        self.t.showturtle()
+    def posicao(self):
+        return self.t.position()
+    def andar(self, ate=150, passo=10, pausa=0.06):
+        while self.t.xcor() < ate:
+            self.mover(passo)
+            time.sleep(pausa)
+
+class Quadrado(Objeto):
+    def __init__(self, cor="orange", x=-150, y=0):
+        Objeto.__init__(self, "square", cor, x, y)
+
+class Bola(Objeto):
+    def __init__(self, cor="green", x=-150, y=0):
+        Objeto.__init__(self, "circle", cor, x, y)
+
+class Triangulo(Objeto):
+    def __init__(self, cor="red", x=-150, y=0):
+        Objeto.__init__(self, "triangle", cor, x, y)
+
+def pausar(segundos=0.05):
+    time.sleep(segundos)
+`
 };
 // armazenamento seguro (local + nuvem)
 let mem={},cur='meu_codigo.py';
@@ -208,7 +268,7 @@ function askInput(p){p=p==null?'':String(p);return new Promise(res=>{inputResolv
 function cancelInput(){if(inputResolve){const r=inputResolve;inputResolve=null;const m=$('mod');m.hidden=true;$('mok').onclick=null;$('minp').onkeydown=null;r('')}}
 function sk(){
  if(window.Sk){if(!Sk.TurtleGraphics)Sk.TurtleGraphics={};Sk.TurtleGraphics.target='turtle-canvas'}
- Sk.configure({__future__:Sk.python3,yieldLimit:100,output:t=>{out.textContent+=t;out.scrollTop=out.scrollHeight},read:x=>{const b=x.split('/').pop();if(/\.py$/.test(b)){const f=Object.assign({},load());f[nameEl.value.trim()]=code.value;if(f[b]!==undefined)return f[b]}
+ Sk.configure({__future__:Sk.python3,yieldLimit:100,output:t=>{out.textContent+=t;out.scrollTop=out.scrollHeight},read:x=>{const b=x.split('/').pop();if(/\.py$/.test(b)){const f=Object.assign({},load());f[nameEl.value.trim()]=code.value;if(f[b]!==undefined)return f[b];if(BIBLIOTECA[b]!==undefined)return BIBLIOTECA[b]}
  if(!Sk.builtinFiles||!Sk.builtinFiles.files[x])throw"Arquivo não encontrado: "+x;return Sk.builtinFiles.files[x]},inputfun:askInput,execLimit:10000})}
 function check(){if(!window.Sk){return{line:0,msg:'O interpretador não carregou. Verifique a conexão.',tp:'Aviso'}}
  try{sk();const p=Sk.parse('<stdin>',code.value);Sk.astFromParse(p.cst,'<stdin>',p.flags);return null}catch(e){return info(e)}}
@@ -305,8 +365,9 @@ $('ex').onchange=()=>{const v=$('ex').value;$('ex').value='';if(!v||EXAMPLES[v]=
 function insertText(t){const a=code.selectionStart;code.setRangeText(t,a,code.selectionEnd,'end');code.setSelectionRange(a+t.length,a+t.length);code.focus();gutter();suggest();showCheck(false);syncTurtle()}
 $('lib').onchange=()=>{const m=$('lib').value;$('lib').value='';if(!m)return;
  if(m==='turtle')insertText(SN['turtle']+'\n');
+ else if(m==='animacao')insertText('import animacao\n\nq = animacao.Quadrado(cor="orange")\nq.andar(ate=150)\n');
  else insertText('import '+m+'\n');
- st.className='';st.textContent=m==='turtle'?'Exemplo de turtle inserido.':'import '+m+' inserido.'};
+ st.className='';st.textContent=m==='turtle'?'Exemplo de turtle inserido.':m==='animacao'?'Exemplo de animação inserido.':'import '+m+' inserido.'};
 function fail(e){let r;try{r=info(e)}catch(x){r={line:0,tp:'Erro',msg:String(e)}}
  errLine=r.line;gutter();st.className='bad';st.textContent=`${r.tp}${r.line?' na linha '+r.line:''}: ${r.msg}`;
  out.insertAdjacentHTML('beforeend','<span class="er">'+esc(r.tp+': '+r.msg)+'</span>');out.scrollTop=out.scrollHeight;out.scrollIntoView({block:'nearest'})}

@@ -52,6 +52,15 @@ button.sec{background:transparent}
 .turtle-title{font-weight:700;margin-bottom:6px}
 #turtle-canvas{width:100%;height:260px;border-radius:8px;background:#fff;overflow:hidden}
 #turtle-canvas canvas{display:block}
+#esp32-box{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px}
+#esp32-box[hidden]{display:none}
+.esp32-title{font-weight:700;margin-bottom:6px}
+#esp32-board{display:flex;align-items:center;gap:16px;padding:10px 6px}
+#esp32-led{width:30px;height:30px;border-radius:50%;background:#3a3a3a;border:2px solid #222;flex:none;transition:background .1s,box-shadow .1s}
+#esp32-led.on{background:#ffd400;box-shadow:0 0 18px 6px rgba(255,212,0,.75)}
+.espbtn{flex:1;padding:12px 6px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);font-weight:700;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.espbtn.pressed{transform:scale(.94);background:#e30613;color:#fff;border-color:#e30613}
+.esp-cap{color:var(--mute);font-size:12px;margin-top:4px}
 .hint{color:var(--mute);font-size:12px;text-align:center}
 #mod{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #mod[hidden]{display:none}
@@ -97,9 +106,14 @@ button.sec{background:transparent}
     <option>Bola quicando</option>
     <option>Espiral animada</option>
     <option>Animação com biblioteca</option>
+    <option>ESP32 — Pisca LED</option>
+    <option>ESP32 — Botão acende LED</option>
+    <option>ESP32 — Contador de apertos</option>
+    <option>ESP32 — Buzzer do Game Show</option>
   </select>
   <select id="lib" aria-label="Biblioteca de módulos"><option value="">Biblioteca…</option></select>
   <button id="turtle-toggle" class="sec">🐢 Gráficos</button>
+  <button id="esp32-toggle" class="sec">🔌 ESP32</button>
   <button id="share" class="sec">🔗 Compartilhar</button>
 </div>
 <div class="ed"><div id="gut"></div><div class="wrap"><pre id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor de código Python"></textarea></div></div>
@@ -109,6 +123,15 @@ button.sec{background:transparent}
 <div id="turtle-box" hidden>
   <div class="turtle-title">🐢 Gráficos (turtle)</div>
   <div id="turtle-canvas"></div>
+</div>
+<div id="esp32-box" hidden>
+  <div class="esp32-title">🔌 ESP32 virtual — a placa na tela</div>
+  <div id="esp32-board">
+    <div id="esp32-led" title="LED embutido — GPIO 2"></div>
+    <button id="esp32-b14" class="espbtn">🦁 J1 · GPIO 14</button>
+    <button id="esp32-b27" class="espbtn">🦈 J2 · GPIO 27</button>
+  </div>
+  <div class="esp-cap">Segure um botão: no código, <code>value()</code> vira 0 — igual à placa de verdade (pull-up). LED embutido: GPIO 2.</div>
 </div>
 <div class="hint">Ctrl+Enter executa • Ctrl+S salva • Tab aceita sugestão</div>
 <div id="mod" hidden><div class="box"><label id="mq" for="minp"></label><input id="minp" autocomplete="off" spellcheck="false"><button id="mok" class="run">Enviar</button></div></div>
@@ -145,7 +168,11 @@ const EXAMPLES={
  'Quadrado andando':'import turtle\nimport time\n\nt = turtle.Turtle()\nt.shape("square")\nt.color("orange")\nt.penup()\nt.goto(-150, 0)\nfor passo in range(30):\n    t.forward(10)\n    time.sleep(0.06)\nprint("O quadrado chegou do outro lado!")\n',
  'Bola quicando':'import turtle\nimport time\nimport math\n\nt = turtle.Turtle()\nt.shape("circle")\nt.color("green")\nt.penup()\nfor i in range(40):\n    x = -160 + i * 8\n    y = -60 + abs(math.sin(i * 0.5)) * 120\n    t.goto(x, y)\n    time.sleep(0.05)\nprint("A bola quicou até o outro lado!")\n',
  'Espiral animada':'import turtle\nimport time\n\nt = turtle.Turtle()\nt.color("orange")\nfor i in range(40):\n    t.forward(i * 3)\n    t.right(91)\n    time.sleep(0.03)\nprint("Espiral pronta!")\n',
- 'Animação com biblioteca':'import animacao\n\nq = animacao.Quadrado(cor="orange")\nq.andar(ate=150, passo=10, pausa=0.06)\nb = animacao.Bola(cor="green", x=-150, y=60)\nb.andar(ate=100, passo=8, pausa=0.05)\nprint("Chegaram!")\n'
+ 'Animação com biblioteca':'import animacao\n\nq = animacao.Quadrado(cor="orange")\nq.andar(ate=150, passo=10, pausa=0.06)\nb = animacao.Bola(cor="green", x=-150, y=60)\nb.andar(ate=100, passo=8, pausa=0.05)\nprint("Chegaram!")\n',
+ 'ESP32 — Pisca LED':'# Pisca o LED embutido da ESP32 (GPIO 2) 5 vezes.\n# Na placa de verdade roda igual com MicroPython.\nfrom machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)\nfor i in range(5):\n    led.on()\n    time.sleep(0.4)\n    led.off()\n    time.sleep(0.4)\nprint("Piscou 5 vezes!")\n',
+ 'ESP32 — Botão acende LED':'# Segure o botao J1 (GPIO 14) e o LED (GPIO 2) acende.\n# O botao usa pull-up: solto vale 1, apertado vale 0.\nfrom machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)\nbotao = Pin(14, Pin.IN, Pin.PULL_UP)\nprint("Segure o botao J1 (GPIO 14) para acender o LED!")\nfor _ in range(160):\n    if botao.value() == 0:\n        led.on()\n    else:\n        led.off()\n    time.sleep(0.05)\nprint("Fim do teste (8 segundos).")\n',
+ 'ESP32 — Contador de apertos':'# Conta quantas vezes o botao J1 (GPIO 14) foi apertado.\n# So conta na hora que aperta (borda 1 -> 0), segurar nao conta duas vezes.\nfrom machine import Pin\nimport time\n\nbotao = Pin(14, Pin.IN, Pin.PULL_UP)\nprint("Aperte o botao J1 (GPIO 14) - vou contar!")\napertos = 0\nantes = 1\nfor _ in range(120):\n    agora = botao.value()\n    if antes == 1 and agora == 0:\n        apertos = apertos + 1\n        print("Apertos:", apertos)\n    antes = agora\n    time.sleep(0.05)\nprint("Total de apertos:", apertos)\n',
+ 'ESP32 — Buzzer do Game Show':'# Igual ao buzzer do Game Show: J1 (GPIO 14) e J2 (GPIO 27).\n# Quem apertar primeiro acende o LED e aparece na tela.\nfrom machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)\nj1 = Pin(14, Pin.IN, Pin.PULL_UP)\nj2 = Pin(27, Pin.IN, Pin.PULL_UP)\nprint("Aperte J1 ou J2 - quem apertar primeiro ganha!")\nantes1 = 1\nantes2 = 1\nfor _ in range(140):\n    a1 = j1.value()\n    a2 = j2.value()\n    if antes1 == 1 and a1 == 0:\n        print("Jogador 1 apertou!")\n        led.on()\n        time.sleep(0.3)\n        led.off()\n    if antes2 == 1 and a2 == 0:\n        print("Jogador 2 apertou!")\n        led.on()\n        time.sleep(0.3)\n        led.off()\n    antes1 = a1\n    antes2 = a2\n    time.sleep(0.05)\nprint("Fim do jogo (7 segundos).")\n'
 };
 // Biblioteca própria do estúdio: módulos .py embutidos que o `import` encontra.
 // `import animacao` funciona porque o read() do Skulpt devolve este código.
@@ -199,6 +226,50 @@ def pausar(segundos=0.05):
     time.sleep(segundos)
 `
 };
+// Módulo `machine` (MicroPython) em JavaScript: a ponte entre o código Python e a
+// ESP32 virtual na tela. Segue o mesmo formato dos módulos JS do Skulpt
+// (ex.: image.js): $builtinmodule devolve um objeto com a classe Pin.
+// `import machine` funciona porque o read() do Skulpt devolve este código
+// quando o interpretador procura por src/lib/machine.js.
+const MACHINE_JS=`var $builtinmodule = function () {
+    var mod = {__name__: new Sk.builtin.str("machine")};
+    mod.Pin = Sk.misceval.buildClass(mod, function ($gbl, $loc) {
+        $loc.__init__ = new Sk.builtin.func(function (self, id, mode, pull) {
+            Sk.builtin.pyCheckArgsLen("__init__", arguments.length, 3, 4);
+            self.$id = Sk.ffi.remapToJs(id);
+            self.$mode = Sk.ffi.remapToJs(mode);
+            self.$pull = (pull === undefined) ? null : Sk.ffi.remapToJs(pull);
+            self.$val = 0;
+            if (self.$mode === 1) { window.__esp32.setLed(self.$id, false); }
+            return Sk.builtin.none.none$;
+        });
+        $loc.on = new Sk.builtin.func(function (self) {
+            self.$val = 1;
+            window.__esp32.setLed(self.$id, true);
+            return Sk.builtin.none.none$;
+        });
+        $loc.off = new Sk.builtin.func(function (self) {
+            self.$val = 0;
+            window.__esp32.setLed(self.$id, false);
+            return Sk.builtin.none.none$;
+        });
+        $loc.value = new Sk.builtin.func(function (self, v) {
+            if (v === undefined) {
+                if (self.$mode === 1) { return new Sk.builtin.int_(self.$val); }
+                return new Sk.builtin.int_(window.__esp32.readPin(self.$id));
+            }
+            self.$val = Sk.ffi.remapToJs(v) ? 1 : 0;
+            window.__esp32.setLed(self.$id, !!self.$val);
+            return Sk.builtin.none.none$;
+        });
+        $loc.IN = new Sk.builtin.int_(0);
+        $loc.OUT = new Sk.builtin.int_(1);
+        $loc.PULL_UP = new Sk.builtin.int_(1);
+        $loc.PULL_DOWN = new Sk.builtin.int_(2);
+    }, "Pin", []);
+    return mod;
+};
+`;
 // armazenamento seguro (local + nuvem)
 let mem={},cur='meu_codigo.py';
 const load=()=>{try{return JSON.parse(localStorage.getItem('pyide')||'{}')}catch(e){return mem}};
@@ -269,6 +340,7 @@ function cancelInput(){if(inputResolve){const r=inputResolve;inputResolve=null;c
 function sk(){
  if(window.Sk){if(!Sk.TurtleGraphics)Sk.TurtleGraphics={};Sk.TurtleGraphics.target='turtle-canvas'}
  Sk.configure({__future__:Sk.python3,yieldLimit:100,output:t=>{out.textContent+=t;out.scrollTop=out.scrollHeight},read:x=>{const b=x.split('/').pop();if(/\.py$/.test(b)){const f=Object.assign({},load());f[nameEl.value.trim()]=code.value;if(f[b]!==undefined)return f[b];if(BIBLIOTECA[b]!==undefined)return BIBLIOTECA[b]}
+ if(b==='machine.js')return MACHINE_JS;
  if(!Sk.builtinFiles||!Sk.builtinFiles.files[x])throw"Arquivo não encontrado: "+x;return Sk.builtinFiles.files[x]},inputfun:askInput,execLimit:10000})}
 function check(){if(!window.Sk){return{line:0,msg:'O interpretador não carregou. Verifique a conexão.',tp:'Aviso'}}
  try{sk();const p=Sk.parse('<stdin>',code.value);Sk.astFromParse(p.cst,'<stdin>',p.flags);return null}catch(e){return info(e)}}
@@ -276,12 +348,26 @@ function showCheck(final){const r=check();errLine=r?r.line:0;gutter();
  if(r){st.className='bad';st.textContent=`${r.tp}${r.line?' na linha '+r.line:''}: ${r.msg}`}
  else{st.className='';st.textContent=final?'Compilado sem erros de sintaxe.':'Sem erros de sintaxe.'}
  return r}
-let tm;code.addEventListener('input',()=>{gutter();clearTimeout(tm);tm=setTimeout(()=>showCheck(false),500);suggest();syncTurtle()});
+let tm;code.addEventListener('input',()=>{gutter();clearTimeout(tm);tm=setTimeout(()=>showCheck(false),500);suggest();syncTurtle();syncEsp32()});
 // tartaruga (gráficos): o Skulpt cria os canvas dentro do alvo
 let turtlePinned=false;
 function syncTurtle(){const box=$('turtle-box');if(box)box.hidden=!(/\bturtle\b/.test(code.value)||turtlePinned)}
 function clearTurtle(){try{if(window.Sk&&Sk.TurtleGraphics&&typeof Sk.TurtleGraphics.reset==='function')Sk.TurtleGraphics.reset()}catch(e){}}
-$('turtle-toggle').onclick=()=>{turtlePinned=!turtlePinned;syncTurtle()};
+$('turtle-toggle').onclick=()=>{turtlePinned=!turtlePinned;syncTurtle();syncEsp32()};
+// ESP32 virtual: a placa na tela (mesmos pinos da placa de verdade do Game Show:
+// LED embutido GPIO 2, botao J1 GPIO 14, botao J2 GPIO 27, pull-up interno).
+window.__esp32={led:{},btn:{},
+ setLed(pin,on){this.led[pin]=!!on;if(pin===2){const l=$('esp32-led');if(l)l.classList.toggle('on',!!on)}},
+ readPin(pin){return this.btn[pin]?0:1}, // 1 solto (pull-up), 0 apertado (GND)
+ press(pin,down){this.btn[pin]=!!down;const b=$('esp32-b'+pin);if(b)b.classList.toggle('pressed',!!down)}
+};
+[14,27].forEach(pin=>{const b=$('esp32-b'+pin);if(!b)return;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();window.__esp32.press(pin,true)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>window.__esp32.press(pin,false)));
+ b.addEventListener('contextmenu',e=>e.preventDefault())});
+let esp32Pinned=false;
+function syncEsp32(){const box=$('esp32-box');if(box)box.hidden=!(/\bmachine\b/.test(code.value)||esp32Pinned)}
+$('esp32-toggle').onclick=()=>{esp32Pinned=!esp32Pinned;syncEsp32()};
 // compartilhar por link (código no hash, sem tocar nos arquivos salvos)
 const b64url=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64urlDec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
@@ -311,8 +397,9 @@ $('stop').onclick=()=>{if(!running){st.className='';st.textContent='Nada em exec
  try{if(window.Sk)Sk.execStart=0}catch(e){}
  st.className='';st.textContent='Interrompendo…';};
 $('run').onclick=()=>{
+ if(running){st.className='';st.textContent='Já está executando. Toque em Parar para interromper.';return}
  out.textContent='';st.className='';st.textContent='Executando…';
- syncTurtle();clearTurtle();stopRequested=false;running=true;
+ syncTurtle();syncEsp32();clearTurtle();stopRequested=false;running=true;
  try{
   if(!window.Sk)throw new Error('O interpretador ainda está carregando ou não carregou. Aguarde alguns segundos e tente de novo.');
   if(showCheck(false)){running=false;return}
@@ -355,14 +442,14 @@ function save(){let n=nameEl.value.trim()||'sem_nome.py';if(!/\.py$/.test(n))n+=
  st.className=ok?'':'bad';st.textContent=ok?`Salvo como ${n}.`:'Não foi possível salvar neste navegador. Use Baixar .py.'}
 $('save').onclick=save;
 $('dl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code.value],{type:'text/x-python'}));a.download=nameEl.value||'codigo.py';a.click()}catch(e){}st.className='';st.textContent='Se o download não iniciou, use Salvar para guardar no navegador.'};
-$('clear').onclick=()=>{code.value='';out.textContent='';errLine=0;gutter();suggest();syncTurtle();st.className='';st.textContent='Código limpo. Escreva o novo código.';code.focus()};
-$('new').onclick=()=>{code.value='';nameEl.value='novo.py';out.textContent='';errLine=0;gutter();suggest();syncTurtle();st.className='';st.textContent='Novo arquivo.';code.focus()};
+$('clear').onclick=()=>{code.value='';out.textContent='';errLine=0;gutter();suggest();syncTurtle();syncEsp32();st.className='';st.textContent='Código limpo. Escreva o novo código.';code.focus()};
+$('new').onclick=()=>{code.value='';nameEl.value='novo.py';out.textContent='';errLine=0;gutter();suggest();syncTurtle();syncEsp32();st.className='';st.textContent='Novo arquivo.';code.focus()};
 $('del').onclick=()=>{const f=load(),n=files.value;if(!n||!f[n]){st.className='bad';st.textContent='Escolha um código salvo para excluir.';return}delete f[n];store(f);const meta=loadMeta();delete meta[n];storeMeta(meta);cloudDelete(n);refreshFiles();st.className='';st.textContent=`${n} excluído.`};
-files.onchange=()=>{const f=load(),n=files.value;if(n&&f[n]!==undefined){code.value=f[n];nameEl.value=n;gutter();showCheck(false);syncTurtle()}};
+files.onchange=()=>{const f=load(),n=files.value;if(n&&f[n]!==undefined){code.value=f[n];nameEl.value=n;gutter();showCheck(false);syncTurtle();syncEsp32()}};
 // exemplos e biblioteca
-$('ex').onchange=()=>{const v=$('ex').value;$('ex').value='';if(!v||EXAMPLES[v]===undefined)return;code.value=EXAMPLES[v];nameEl.value=v.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')+'.py';gutter();suggest();showCheck(false);syncTurtle();st.className='';st.textContent=`Exemplo "${v}" carregado.`};
+$('ex').onchange=()=>{const v=$('ex').value;$('ex').value='';if(!v||EXAMPLES[v]===undefined)return;code.value=EXAMPLES[v];nameEl.value=v.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')+'.py';gutter();suggest();showCheck(false);syncTurtle();syncEsp32();st.className='';st.textContent=`Exemplo "${v}" carregado.`};
 (function(){const l=$('lib');MOD.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m+' — '+MODINFO[m];l.appendChild(o)})})();
-function insertText(t){const a=code.selectionStart;code.setRangeText(t,a,code.selectionEnd,'end');code.setSelectionRange(a+t.length,a+t.length);code.focus();gutter();suggest();showCheck(false);syncTurtle()}
+function insertText(t){const a=code.selectionStart;code.setRangeText(t,a,code.selectionEnd,'end');code.setSelectionRange(a+t.length,a+t.length);code.focus();gutter();suggest();showCheck(false);syncTurtle();syncEsp32()}
 $('lib').onchange=()=>{const m=$('lib').value;$('lib').value='';if(!m)return;
  if(m==='turtle')insertText(SN['turtle']+'\n');
  else if(m==='animacao')insertText('import animacao\n\nq = animacao.Quadrado(cor="orange")\nq.andar(ate=150)\n');
@@ -376,7 +463,7 @@ window.addEventListener('error',ev=>{out.insertAdjacentHTML('beforeend','<span c
 refreshFiles();
 const fromShare=loadFromHash();
 if(!fromShare)code.value=START;
-gutter();suggest();showCheck(false);syncTurtle();
+gutter();suggest();showCheck(false);syncTurtle();syncEsp32();
 st.className='';st.textContent='Carregando o interpretador Python…';
 initFirebase();
 window.skReady.then(ok=>{

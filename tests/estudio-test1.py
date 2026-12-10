@@ -17,6 +17,12 @@ async def run_and_wait(page, needle, timeout=15000):
         """(n) => document.getElementById('out').textContent.includes(n)""",
         arg=needle, timeout=timeout)
 
+async def wait_for_output(page, needle, timeout=15000):
+    # espera o texto aparecer SEM clicar em Executar (o programa ja esta rodando)
+    await page.wait_for_function(
+        """(n) => document.getElementById('out').textContent.includes(n)""",
+        arg=needle, timeout=timeout)
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -176,20 +182,69 @@ async def main():
         grid2 = await page.evaluate(grid_js)
         print('12 grade do canvas durante a animacao:', grid1, '->', grid2)
         assert grid1 != grid2, 'FALHOU: o quadrado nao se moveu'
-        await run_and_wait(page, 'chegou do outro lado', timeout=20000)
+        await wait_for_output(page, 'chegou do outro lado', timeout=20000)
         print('12 quadrado andando OK')
         await page.select_option('#ex', 'Animação com biblioteca')
         await page.wait_for_timeout(400)
         assert 'animacao' in await page.input_value('#code'), 'FALHOU: exemplo Animacao com biblioteca nao carregou'
-        await page.click('#run')
         await run_and_wait(page, 'Chegaram!', timeout=20000)
         print('12 import animacao OK')
+
+        # 13 - ESP32 virtual: machine.Pin, LED GPIO 2, botoes 14/27
+        await page.select_option('#ex', 'ESP32 — Pisca LED')
+        await page.wait_for_timeout(400)
+        assert 'machine' in await page.input_value('#code'), 'FALHOU: exemplo Pisca LED nao carregou'
+        box_hidden = await page.evaluate("() => document.getElementById('esp32-box').hidden")
+        assert not box_hidden, 'FALHOU: caixa ESP32 nao apareceu'
+        await page.click('#run')
+        viu_aceso = await page.evaluate("""async () => {
+          for (let i = 0; i < 25; i++) { if (window.__esp32.led[2]) return true; await new Promise(r => setTimeout(r, 100)); }
+          return false;
+        }""")
+        assert viu_aceso, 'FALHOU: LED nunca acendeu durante o pisca'
+        await wait_for_output(page, 'Piscou 5 vezes!', timeout=20000)
+        print('13 pisca LED OK')
+        await page.select_option('#ex', 'ESP32 — Botão acende LED')
+        await page.wait_for_timeout(400)
+        await run_and_wait(page, 'Segure o botao', timeout=10000)
+        await page.evaluate("() => window.__esp32.press(14, true)")
+        await page.wait_for_timeout(400)
+        assert await page.evaluate("() => !!window.__esp32.led[2]"), 'FALHOU: LED nao acendeu com o botao'
+        await page.evaluate("() => window.__esp32.press(14, false)")
+        await page.wait_for_timeout(400)
+        assert not await page.evaluate("() => !!window.__esp32.led[2]"), 'FALHOU: LED nao apagou ao soltar'
+        await wait_for_output(page, 'Fim do teste', timeout=20000)
+        print('13 botao acende LED OK')
+        await page.select_option('#ex', 'ESP32 — Contador de apertos')
+        await page.wait_for_timeout(400)
+        await run_and_wait(page, 'Aperte o botao', timeout=10000)
+        for _ in range(2):
+            await page.evaluate("() => window.__esp32.press(14, true)")
+            await page.wait_for_timeout(400)
+            await page.evaluate("() => window.__esp32.press(14, false)")
+            await page.wait_for_timeout(400)
+        await wait_for_output(page, 'Apertos: 2', timeout=20000)
+        # o contador ainda roda ate o fim do loop; espera terminar antes do proximo exemplo
+        await wait_for_output(page, 'Total de apertos:', timeout=20000)
+        print('13 contador de apertos OK')
+        await page.select_option('#ex', 'ESP32 — Buzzer do Game Show')
+        await page.wait_for_timeout(400)
+        await run_and_wait(page, 'Aperte J1 ou J2', timeout=10000)
+        await page.evaluate("() => window.__esp32.press(14, true)")
+        await page.wait_for_timeout(200)
+        await page.evaluate("() => window.__esp32.press(14, false)")
+        await page.wait_for_timeout(500)
+        await page.evaluate("() => window.__esp32.press(27, true)")
+        await page.wait_for_timeout(200)
+        await page.evaluate("() => window.__esp32.press(27, false)")
+        await wait_for_output(page, 'Jogador 2 apertou!', timeout=20000)
+        print('13 buzzer do Game Show OK')
 
         bad = [e for e in errors if 'ERR_TUNNEL' not in e and 'ERR_INTERNET_DISCONNECTED' not in e
                and 'fonts.g' not in e and 'gstatic' not in e and 'Failed to load resource' not in e]
         print('erros JS:', bad)
         assert not bad, f'FALHOU: erros JS: {bad}'
-        print('ESTUDIO-TEST1 OK — 12 fases passaram')
+        print('ESTUDIO-TEST1 OK — 13 fases passaram')
         await b.close()
 
 asyncio.run(main())

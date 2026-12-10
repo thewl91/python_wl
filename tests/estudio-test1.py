@@ -248,13 +248,36 @@ async def main():
         await page.wait_for_timeout(200)
         await page.evaluate("() => window.__esp32.press(27, false)")
         await wait_for_output(page, 'Jogador 2 apertou!', timeout=20000)
+        # o buzzer ainda roda ate o fim do loop; espera terminar antes do proximo exemplo
+        await wait_for_output(page, 'Fim do jogo', timeout=20000)
         print('13 buzzer do Game Show OK')
+
+        # 14 - Jogo Cobrinha: setas do teclado, comer, fim de jogo, limite de 5 min
+        await page.select_option('#ex', 'Jogo — Cobrinha')
+        await page.wait_for_timeout(400)
+        assert 'turtle' in await page.input_value('#code'), 'FALHOU: exemplo Cobrinha nao carregou'
+        # 14a - sem tocar em nada: anda para a direita, come a comida e bate na parede
+        await page.click('#run')
+        await wait_for_output(page, 'Comeu! Pontos: 1', timeout=10000)
+        await wait_for_output(page, 'FIM DE JOGO!', timeout=10000)
+        print('14a cobrinha come e morre na parede OK')
+        # 14b - seta para cima: clica na caixa da tartaruga (foco) e aperta ArrowUp
+        await page.click('#run')
+        await page.click('#turtle-canvas', timeout=5000)
+        await page.keyboard.press('ArrowUp')
+        await wait_for_output(page, 'Virou: cima', timeout=10000)
+        await wait_for_output(page, 'FIM DE JOGO!', timeout=10000)
+        print('14b seta para cima OK')
+        # 14c - limite de execucao maior que 10s (jogo pode durar)
+        await set_code(page, "import time\ntime.sleep(11)\nprint('sobreviveu')")
+        await run_and_wait(page, 'sobreviveu', timeout=20000)
+        print('14c limite 5 min OK')
 
         bad = [e for e in errors if 'ERR_TUNNEL' not in e and 'ERR_INTERNET_DISCONNECTED' not in e
                and 'fonts.g' not in e and 'gstatic' not in e and 'Failed to load resource' not in e]
         print('erros JS:', bad)
         assert not bad, f'FALHOU: erros JS: {bad}'
-        print('ESTUDIO-TEST1 OK — 13 fases passaram')
+        print('ESTUDIO-TEST1 OK — 14 fases passaram')
         await b.close()
 
 asyncio.run(main())
